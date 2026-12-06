@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="zh-HK">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>鋼鐵擂台</title>
+<style>
+*{box-sizing:border-box}body{max-width:920px;margin:auto;padding:18px;background:#10191e;color:#eef6f8;font:16px system-ui,sans-serif;color-scheme:dark}
+section,article{padding:14px;margin:12px 0;background:#1a2a31;border:1px solid #496169;border-radius:10px}h1,h2,h3{margin:0 0 10px}
+button,input{font:inherit}button{padding:9px 12px;border:1px solid #68868c;border-radius:8px;background:#29444c;color:white;cursor:pointer}button:disabled{opacity:.45}.primary,strong{color:#c1ff71}
+.row{display:flex;align-items:center;flex-wrap:wrap;gap:9px}.shop,.hud{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.shop{grid-template-columns:repeat(auto-fit,minmax(205px,1fr))}.shop article{margin:0}progress{width:100%;accent-color:#c1ff71}.foe progress{accent-color:#ffae6c}
+[hidden]{display:none!important}#field{position:relative;overflow:hidden;height:clamp(260px,52vw,420px);margin:12px 0;border:1px solid #607a7f;border-radius:10px;background:linear-gradient(#172d38 33%,#334e55 34%,#172e2e)}
+#field:before{content:"";position:absolute;inset:34% 0 0;background:repeating-linear-gradient(0deg,transparent 0 25px,#91b5a840 26px 27px),repeating-linear-gradient(90deg,transparent 0 44px,#91b5a840 45px 46px)}
+.unit,.pad,.fx{position:absolute;transform:translate(-50%,-100%);pointer-events:none;text-align:center}.unit{color:#c1ff71}.foe.unit{color:var(--tone);z-index:2}
+.tag{display:block;font-size:12px;white-space:nowrap;border:1px solid currentColor;border-radius:5px;background:#121e25;padding:2px 4px}.robot{width:43px;height:36px;background:currentColor;border:4px solid #355058;border-radius:6px;margin:9px auto;position:relative;box-shadow:-9px 3px 0 -2px currentColor,9px 3px 0 -2px currentColor}
+.robot:before{content:"";position:absolute;left:8px;top:-10px;width:20px;height:12px;background:#273941;border:2px solid currentColor;border-radius:4px}.robot:after{content:"";position:absolute;left:4px;right:4px;bottom:-9px;height:10px;border-inline:8px solid currentColor}
+.pad{color:#c1ff71;border:2px solid;background:#235540;padding:4px 8px;border-radius:5px;font-size:12px}.fx{z-index:4;background:#131c21;color:white;padding:2px 5px;border-radius:4px;font-weight:bold}
+[data-control]{touch-action:none;user-select:none;min-width:44px}input[type=number]{width:70px}input[type=range]{width:100px}#notice{color:#c1ff71}
+</style>
+<main>
+<h1>鋼鐵擂台</h1><strong id="wallet"></strong>
+<noscript>請啟用 JavaScript，再用瀏覽器開啟呢個遊戲。</noscript>
+<section id="intro"><form id="entry"><h2>登記機師代號</h2><label>代號 <input id="alias" required maxlength="20"></label> <button class="primary">入機庫</button><p>開局有基本機械人、機關槍同 $50,000 金幣。</p></form></section>
+<section id="garage" hidden>
+<h2 id="pilotName"></h2><p id="stats"></p><button id="launch" class="primary">出戰</button>
+<article><h3>裝甲用鐵</h3><p>每 10 kg 售 $100，增加 1,000 戰力。</p><label>份數 <input id="lots" type="number" min="1" value="1"></label> <button id="iron">買鐵並裝上</button></article>
+<div id="shop" class="shop"></div>
+<details><summary>教學同部件圖鑑</summary><p>買鐵會加大機體。出戰後自己移動同開火，武器會瞄準最近嘅敵機。三架敵機一齊入場，打低晒先有獎金。受傷可以行入綠色維修區，俾 $400 回最多 5,000 HP。</p><ul id="catalog"></ul></details>
+</section>
+<section id="arena" hidden>
+<div id="hud" class="hud"></div>
+<div id="field" aria-label="戰場"><div id="pad" class="pad">＋ 維修區</div><div id="ally" class="unit"><span class="tag">你</span><div class="robot"></div></div><div id="fx" class="fx" hidden></div></div>
+<div class="row"><button data-control="up" aria-label="向前">▲</button><button data-control="left" aria-label="向左">◀</button><button data-control="down" aria-label="向後">▼</button><button data-control="right" aria-label="向右">▶</button><button data-control="fire" class="primary">開火</button><button id="repair">維修 · $400</button><button id="back">返機庫</button></div>
+<p id="status" role="status"></p>
+<div class="row"><label>鏡頭距離 <input id="distance" type="range" min="5" max="12" value="8"></label><label>跟隨靈敏度 <input id="sensitivity" type="range" min="2" max="14" value="7"></label></div>
+<p>WASD／方向鍵移動 · 空白鍵開火</p>
+</section>
+<p id="notice" role="status"></p>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const maxHP = 20000;
+const pad = {x:-5,z:3};
+const storageKey = 'steel-ring-manual-v1';
+const groups = {
+  weapons:{name:'右臂武器',items:[
+    {id:'gun',name:'機關槍',price:500,damage:50,interval:.2,info:'每發 50 傷害，無限彈藥'},
+    {id:'beam',name:'光速武器',price:5000,damage:1000,interval:3,info:'每 3 秒一發，每發 1,000 傷害，無限彈藥'}
+  ]},
+  elements:{name:'武器元素槽',items:[
+    {id:'none',name:'無元素',price:0,bonus:0,info:'使用武器基本傷害'},
+    {id:'fire',name:'火元素',price:900,bonus:.25,info:'武器傷害加 25%'},
+    {id:'ice',name:'冰元素',price:900,bonus:.10,info:'傷害加 10%，敵機開火變慢'},
+    {id:'electric',name:'電元素',price:1200,bonus:.15,info:'傷害加 15%，每第三發再加 50% 基本傷害'}
+  ]},
+  parts:{name:'胸部',items:[
+    {id:'frame',name:'基本胸甲',price:0,power:1000,guard:0,info:'提供 1,000 戰力'},
+    {id:'guard',name:'強化胸甲',price:1800,power:1500,guard:.25,info:'提供 1,500 戰力，受到嘅傷害減 25%'}
+  ]}
+};
+const types = [
+  {name:'輕型斥候',hp:1200,damage:450,interval:1.7,speed:1.25,size:.85,color:'#ffc265'},
+  {name:'突擊機',hp:2000,damage:650,interval:1.4,speed:.95,size:1,color:'#ff8c68'},
+  {name:'重裝機',hp:3000,damage:900,interval:2.1,speed:.55,size:1.2,color:'#d5a3ff'}
+];
+const format = value => value.toLocaleString('en-HK');
+const money = value => '$' + format(value);
+const clamp = (n,min,max) => Math.max(min,Math.min(max,n));
+const say = message => { $('notice').textContent = message; };
+let pilot;
+try { pilot = JSON.parse(localStorage.getItem(storageKey)); } catch {}
+let battle = null;
+const camera = {x:0,z:0};
+const keys = new Set();
+const pointers = new Map();
+const bindings = {KeyW:'up',ArrowUp:'up',KeyA:'left',ArrowLeft:'left',KeyS:'down',ArrowDown:'down',KeyD:'right',ArrowRight:'right',Space:'fire'};
+
+function save() {
+  try { localStorage.setItem(storageKey,JSON.stringify(pilot)); }
+  catch { say('瀏覽器儲存唔到進度。'); }
+}
+function spend(price) {
+  if (pilot.coins < price) {
+    say('金幣唔夠。');
+    return false;
+  }
+  pilot.coins -= price;
+  return true;
+}
+function wallet() { $('wallet').textContent = '金幣 ' + money(pilot.coins); }
+function equipped(group) {
+  const items = groups[group].items;
+  return items.find(item => item.id === pilot[group]) || items[0];
+}
+function showGarage() {
+  $('intro').hidden = true;
+  $('arena').hidden = true;
+  $('garage').hidden = false;
+  wallet();
+  $('pilotName').textContent = pilot.name + ' 嘅機械人';
+  $('stats').textContent = '戰力 ' + format(equipped('parts').power + pilot.iron*100) +
+    ' · 鐵 ' + format(pilot.iron) + ' kg · 20,000 HP · ' + pilot.wins + ' 勝';
+  $('shop').replaceChildren();
+  for (const [group,{name,items}] of Object.entries(groups)) {
+    const panel = document.createElement('article');
+    const title = document.createElement('h3');
+    title.textContent = name;
+    panel.append(title);
+    for (const item of items) {
+      const row = document.createElement('p');
+      const button = document.createElement('button');
+      const owned = pilot.owned.includes(item.id);
+      button.disabled = equipped(group).id === item.id;
+      button.textContent = button.disabled ? '已裝上' : owned ? '裝上' : '買並裝上 · ' + money(item.price);
+      button.onclick = () => {
+        if (!owned && !spend(item.price)) return;
+        if (!owned) pilot.owned.push(item.id);
+        pilot[group] = item.id;
+        say('已裝上' + item.name + '。');
+        save();
+        showGarage();
+      };
+      row.append(item.name + ' ',button);
+      panel.append(row);
+    }
+    $('shop').append(panel);
+  }
+}
+function catalogLine(text) {
+  const li = document.createElement('li');
+  li.textContent = text;
+  $('catalog').append(li);
+}
+catalogLine('裝甲用鐵 · 機身 · $100／10 kg · 加 1,000 戰力');
+for (const {name,items} of Object.values(groups)) {
+  for (const item of items) catalogLine(item.name + ' · ' + name + ' · ' + money(item.price) + ' · ' + item.info);
+}
+$('entry').onsubmit = event => {
+  event.preventDefault();
+  const name = $('alias').value.trim();
+  if (!name) return;
+  pilot = {name,coins:50000,iron:0,wins:0,owned:['gun','none','frame'],weapons:'gun',elements:'none',parts:'frame'};
+  save();
+  showGarage();
+};
+$('iron').onclick = () => {
+  const lots = $('lots').valueAsNumber;
+  if (!Number.isSafeInteger(lots) || lots < 1) return say('請輸入至少 1 份整數。');
+  if (!spend(lots*100)) return;
+  pilot.iron += lots*10;
+  say('已裝上 ' + format(lots*10) + ' kg 鐵。');
+  save();
+  showGarage();
+};
+
+function clearInput() { keys.clear(); pointers.clear(); }
+function held(action) {
+  return [...keys].some(key => bindings[key] === action) || [...pointers.values()].includes(action);
+}
+window.addEventListener('keydown',event => {
+  if (!battle?.running || !bindings[event.code] || event.target.tagName === 'INPUT') return;
+  event.preventDefault();
+  keys.add(event.code);
+});
+window.addEventListener('keyup',event => keys.delete(event.code));
+window.addEventListener('blur',clearInput);
+document.addEventListener('visibilitychange',() => { if (document.hidden) clearInput(); });
+for (const button of document.querySelectorAll('[data-control]')) {
+  button.addEventListener('pointerdown',event => {
+    if (!battle?.running || event.button !== 0) return;
+    event.preventDefault();
+    button.setPointerCapture?.(event.pointerId);
+    pointers.set(event.pointerId,button.dataset.control);
+  });
+  for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+    button.addEventListener(type,event => pointers.delete(event.pointerId));
+  }
+}
+
+function meter(name,enemy=false) {
+  const box = document.createElement('div');
+  const label = document.createElement('span');
+  const bar = document.createElement('progress');
+  box.className = enemy ? 'foe' : '';
+  bar.setAttribute('aria-label',name + ' HP');
+  box.append(label,bar);
+  $('hud').append(box);
+  return {label,bar};
+}
+function setMeter(meter,name,hp,max) {
+  meter.label.textContent = name + ' · ' + format(hp) + ' / ' + format(max);
+  meter.bar.max = max;
+  meter.bar.value = hp;
+}
+function spawn(type,index) {
+  const unit = document.createElement('div');
+  const label = document.createElement('span');
+  const robot = document.createElement('div');
+  unit.className = 'unit foe';
+  unit.style.setProperty('--tone',type.color);
+  label.className = 'tag';
+  label.textContent = type.name;
+  robot.className = 'robot';
+  unit.append(label,robot);
+  $('field').append(unit);
+  const max = type.hp + battle.level*350;
+  return {type,unit,meter:meter(type.name,true),hp:max,max,x:(index-1)*6,z:13,nextAttack:2+index*.35};
+}
+$('launch').onclick = () => {
+  clearInput();
+  say('');
+  camera.x = camera.z = 0;
+  for (const unit of $('field').querySelectorAll('.foe')) unit.remove();
+  $('hud').replaceChildren();
+  battle = {running:true,x:0,z:0,hp:maxHP,time:0,nextShot:0,shots:0,level:pilot.wins,fx:null};
+  battle.meter = meter('我方');
+  battle.enemies = types.map(spawn);
+  $('garage').hidden = true;
+  $('arena').hidden = false;
+  $('status').textContent = '三架敵機已入場！按住「開火」攻擊。';
+  draw();
+};
+function atPad() {
+  return Math.abs(battle.x-pad.x) <= 1.45 && Math.abs(battle.z-pad.z) <= 1.2;
+}
+$('repair').onclick = () => {
+  if (!battle?.running || !atPad() || battle.hp === maxHP || !spend(400)) return;
+  const gain = Math.min(5000,maxHP-battle.hp);
+  battle.hp += gain;
+  $('status').textContent = '維修完成，回復 ' + format(gain) + ' HP。';
+  wallet();
+  save();
+  draw();
+};
+$('back').onclick = () => {
+  if (battle?.running) return;
+  battle = null;
+  say('');
+  showGarage();
+};
+function finish(won) {
+  battle.running = false;
+  clearInput();
+  if (!won) {
+    $('status').textContent = '機體停機。返機庫整備，下場以滿 HP 出戰。';
+    return;
+  }
+  const reward = 4500 + battle.level*750;
+  pilot.wins++;
+  pilot.coins += reward;
+  $('status').textContent = '三架敵機已擊倒！獲得 ' + money(reward) + '。';
+  wallet();
+  save();
+}
+
+function simulate(dt) {
+  const b = battle;
+  b.time += dt;
+  const dx = Number(held('right')) - Number(held('left'));
+  const dz = Number(held('up')) - Number(held('down'));
+  const length = Math.hypot(dx,dz) || 1;
+  b.x = clamp(b.x + dx*5*dt/length,-8,8);
+  b.z = clamp(b.z + dz*5*dt/length,-2,10);
+
+  const alive = b.enemies.filter(enemy => enemy.hp > 0);
+  alive.forEach(enemy => {
+    const index = b.enemies.indexOf(enemy);
+    enemy.x = (index-1)*6 + Math.sin(b.time*enemy.type.speed)*.7;
+    enemy.z = 13 + Math.sin(b.time*.5 + index)*.7;
+  });
+  const element = equipped('elements');
+  if (held('fire') && b.time >= b.nextShot) {
+    const distance = enemy => Math.hypot(enemy.x-b.x,enemy.z-b.z);
+    const target = alive.reduce((nearest,enemy) => distance(enemy) < distance(nearest) ? enemy : nearest);
+    const weapon = equipped('weapons');
+    b.shots++;
+    const pulse = element.id === 'electric' && b.shots % 3 === 0 ? .5 : 0;
+    const ironBonus = .12*Math.log2(1+pilot.iron/10);
+    const damage = Math.round(weapon.damage*(1+element.bonus+pulse+ironBonus));
+    target.hp = Math.max(0,target.hp-damage);
+    b.nextShot = b.time+weapon.interval;
+    b.fx = {x:target.x,z:target.z,damage,until:b.time+.4};
+    if (target.hp === 0 && alive.length === 1) return finish(true);
+  }
+  const guard = equipped('parts').guard;
+  let damage = 0;
+  for (const enemy of alive) {
+    if (!enemy.hp || b.time < enemy.nextAttack) continue;
+    damage += Math.round((enemy.type.damage+b.level*100)*.65*(1-guard));
+    enemy.nextAttack = b.time + enemy.type.interval + (element.id === 'ice' ? .5 : 0);
+  }
+  if (damage) {
+    b.hp = Math.max(0,b.hp-damage);
+    b.fx = {x:b.x,z:b.z,damage,until:b.time+.4};
+    if (!b.hp) finish(false);
+  }
+}
+
+function place(element,x,z) {
+  const distance = Number($('distance').value);
+  const depth = Math.max(3,distance+z-camera.z);
+  element.style.left = clamp(50+(x-camera.x)*60/depth,12,88) + '%';
+  element.style.top = clamp(36+340/depth,50,91) + '%';
+}
+function draw() {
+  const b = battle;
+  setMeter(b.meter,'我方',b.hp,maxHP);
+  $('ally').hidden = b.hp === 0;
+  $('ally').style.scale = 1 + Math.min(.75,Math.log2(1+pilot.iron/80)*.14);
+  place($('ally'),b.x,b.z);
+  place($('pad'),pad.x,pad.z);
+  for (const enemy of b.enemies) {
+    setMeter(enemy.meter,enemy.type.name,enemy.hp,enemy.max);
+    enemy.unit.hidden = enemy.hp === 0;
+    enemy.unit.style.scale = enemy.type.size;
+    place(enemy.unit,enemy.x,enemy.z);
+  }
+  $('repair').disabled = !b.running || !atPad() || b.hp === maxHP;
+  $('back').disabled = b.running;
+  $('fx').hidden = !b.fx || b.time >= b.fx.until;
+  if (!$('fx').hidden) {
+    $('fx').textContent = '−' + format(b.fx.damage);
+    place($('fx'),b.fx.x,b.fx.z);
+  }
+}
+let previous;
+function tick(now) {
+  const dt = clamp((now-(previous ?? now))/1000,0,.05);
+  previous = now;
+  if (battle?.running) {
+    simulate(dt);
+    const follow = 1-Math.exp(-Number($('sensitivity').value)*dt);
+    camera.x += (battle.x-camera.x)*follow;
+    camera.z += (battle.z-camera.z)*follow;
+    draw();
+  }
+  requestAnimationFrame(tick);
+}
+if (pilot?.name && Array.isArray(pilot.owned)) showGarage();
+requestAnimationFrame(tick);
+</script>
+</html>
