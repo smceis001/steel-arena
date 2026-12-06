@@ -1,343 +1,285 @@
 <!doctype html>
-<html lang="zh-HK">
+<html lang="zh-Hant-HK">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>鋼鐵擂台</title>
+<meta name="theme-color" content="#101219">
+<title>GUNDAM 機艙模擬器</title>
 <style>
-*{box-sizing:border-box}body{max-width:920px;margin:auto;padding:18px;background:#10191e;color:#eef6f8;font:16px system-ui,sans-serif;color-scheme:dark}
-section,article{padding:14px;margin:12px 0;background:#1a2a31;border:1px solid #496169;border-radius:10px}h1,h2,h3{margin:0 0 10px}
-button,input{font:inherit}button{padding:9px 12px;border:1px solid #68868c;border-radius:8px;background:#29444c;color:white;cursor:pointer}button:disabled{opacity:.45}.primary,strong{color:#c1ff71}
-.row{display:flex;align-items:center;flex-wrap:wrap;gap:9px}.shop,.hud{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
-.shop{grid-template-columns:repeat(auto-fit,minmax(205px,1fr))}.shop article{margin:0}progress{width:100%;accent-color:#c1ff71}.foe progress{accent-color:#ffae6c}
-[hidden]{display:none!important}#field{position:relative;overflow:hidden;height:clamp(260px,52vw,420px);margin:12px 0;border:1px solid #607a7f;border-radius:10px;background:linear-gradient(#172d38 33%,#334e55 34%,#172e2e)}
-#field:before{content:"";position:absolute;inset:34% 0 0;background:repeating-linear-gradient(0deg,transparent 0 25px,#91b5a840 26px 27px),repeating-linear-gradient(90deg,transparent 0 44px,#91b5a840 45px 46px)}
-.unit,.pad,.fx{position:absolute;transform:translate(-50%,-100%);pointer-events:none;text-align:center}.unit{color:#c1ff71}.foe.unit{color:var(--tone);z-index:2}
-.tag{display:block;font-size:12px;white-space:nowrap;border:1px solid currentColor;border-radius:5px;background:#121e25;padding:2px 4px}.robot{width:43px;height:36px;background:currentColor;border:4px solid #355058;border-radius:6px;margin:9px auto;position:relative;box-shadow:-9px 3px 0 -2px currentColor,9px 3px 0 -2px currentColor}
-.robot:before{content:"";position:absolute;left:8px;top:-10px;width:20px;height:12px;background:#273941;border:2px solid currentColor;border-radius:4px}.robot:after{content:"";position:absolute;left:4px;right:4px;bottom:-9px;height:10px;border-inline:8px solid currentColor}
-.pad{color:#c1ff71;border:2px solid;background:#235540;padding:4px 8px;border-radius:5px;font-size:12px}.fx{z-index:4;background:#131c21;color:white;padding:2px 5px;border-radius:4px;font-weight:bold}
-[data-control]{touch-action:none;user-select:none;min-width:44px}input[type=number]{width:70px}input[type=range]{width:100px}#notice{color:#c1ff71}
+:root{color-scheme:dark;--bg:#101219;--panel:#181b24;--line:#2b303d;--muted:#a2abbe;--accent:#ff564e;--mint:#78e6b9;font-family:Inter,"PingFang HK","Microsoft JhengHei",system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f5f6fa}button,select{font:inherit}button{cursor:pointer}button:disabled{cursor:default}button:focus-visible,select:focus-visible{outline:2px solid #fff;outline-offset:3px}.shell{max-width:1320px;margin:auto;padding:0 38px}.top{border-bottom:1px solid var(--line);background:#14161e}.top .shell{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:76px}.brand{display:flex;align-items:center;gap:12px}.brand b{display:block;font-size:19px;letter-spacing:.12em}.brand small,.metrics small{display:block;color:var(--muted);font-size:11px;letter-spacing:.06em}.mark{display:grid;place-items:center;background:var(--accent);color:#140d12;font-size:22px;font-weight:950;width:38px;height:38px;border-radius:9px}.metrics{display:flex;gap:25px}.metrics strong{font:700 16px ui-monospace,monospace;white-space:nowrap}.metrics div:first-child strong{color:#ffd48a}.tabs{display:flex;gap:26px;border-bottom:1px solid var(--line);margin-bottom:26px}.tabs button{border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);padding:17px 12px;font-weight:700;white-space:nowrap}.tabs button[aria-selected=true]{color:#fff;border-color:var(--accent)}.tabs span{margin-right:7px;color:var(--accent)}.hero{position:relative;isolation:isolate;overflow:hidden;border:1px solid #53363f;border-radius:17px;background:radial-gradient(ellipse at 75% 52%,#512931 0%,#251c28 38%,#181a23 74%);min-height:338px;display:flex;align-items:center}.hero:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#ff8e8610 1px,transparent 1px),linear-gradient(90deg,#ff8e8610 1px,transparent 1px);background-size:32px 32px;mask-image:linear-gradient(90deg,transparent,#000)}.hero canvas{position:absolute;right:0;top:0;width:65%;height:100%;z-index:-1}.hero-copy{padding:35px 40px;max-width:57%}.eyebrow{color:#ff8c81;font:700 12px ui-monospace,monospace;letter-spacing:.17em}.hero h1{margin:12px 0 4px;font-size:clamp(32px,5vw,62px);letter-spacing:-.04em;line-height:1.13}.model{color:#c4a0a5;font:700 13px ui-monospace,monospace;letter-spacing:.12em}.hero p,.intro p,.tile p{color:var(--muted);line-height:1.65}.btn{border:1px solid var(--line);border-radius:8px;background:#242836;color:#f5f6fa;padding:9px 14px;font-weight:750}.btn.primary{background:var(--accent);border-color:var(--accent);color:#140d12}.btn:hover:not(:disabled){filter:brightness(1.18)}.btn:disabled{opacity:.55}.btn.owned{opacity:1;background:#19332d;color:var(--mint);border-color:#315449}.hero .btn{margin-top:8px}.section-head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:28px 0 15px;flex-wrap:wrap}h2,h3,p{margin:0}h2{font-size:26px}.section-head p,.muted{color:var(--muted);font-size:13px}.filters{display:flex;gap:7px;flex-wrap:wrap}.filters button{background:#191c26;color:var(--muted);padding:6px 11px;border:1px solid var(--line);border-radius:7px;font-size:12px}.filters button[aria-pressed=true]{color:#ff9e95;background:#39242d;border-color:#69414b}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.card,.tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}.art{display:block;width:100%;height:128px;background:radial-gradient(ellipse at center,#31374a,#1b1e29 75%);border-bottom:1px solid var(--line)}.card-copy,.tile{padding:16px}.card h3{font-size:18px;margin:4px 0 2px}.card footer{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:13px}.price{color:#ffd48a;font:700 14px ui-monospace,monospace}.tag{color:#ff9e95;font-size:11px;letter-spacing:.08em}.intro{margin-bottom:20px}.intro h1{margin:0 0 6px}.tile p{margin:8px 0 14px}.tile .btn{margin-top:8px}.two{display:grid;grid-template-columns:1.1fr 1fr;gap:14px}.list{list-style:none;margin:8px 0 0;padding:0}.list li{padding:10px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}.list li:last-child{border-bottom:0}select{display:block;margin:8px 0 5px;padding:9px;background:#222635;color:#fff;border:1px solid var(--line);border-radius:8px;max-width:100%}.site-foot{color:var(--muted);padding:24px 0;font-size:12px}.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);width:max-content;background:#20252d;border:1px solid #495869;padding:10px 15px;border-radius:9px;z-index:3}.toast:empty{display:none}dialog{background:var(--panel);color:#fff;border:1px solid #4a5060;border-radius:14px;width:min(520px,calc(100% - 24px));padding:22px}dialog::backdrop{background:#090a10cc}.dialog-head,.health{display:flex;justify-content:space-between;gap:14px}.health>div{flex:1}.health{margin:18px 0}progress{width:100%;accent-color:var(--accent)}.battle-actions{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 0}.log{min-height:48px;color:var(--muted);line-height:1.6}.inventory{display:flex;gap:6px;flex-wrap:wrap}.pill{background:#292d39;padding:5px 8px;border-radius:6px;font-size:12px;color:#f0d1a4}
+@media(max-width:800px){.shell{padding:0 20px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero-copy{padding:25px}.hero{min-height:300px}}
+@media(max-width:520px){.shell{padding:0 12px}.top .shell{min-height:65px}.brand{gap:6px}.brand b{font-size:14px}.brand small,.metrics small{font-size:10px}.mark{width:30px;height:30px;font-size:17px}.metrics{gap:9px}.metrics strong{font-size:12px}.tabs{gap:0;justify-content:space-between;margin-bottom:15px}.tabs button{padding:13px 9px}.tabs span{margin-right:4px}.hero{min-height:274px}.hero-copy{max-width:68%;padding:17px}.hero h1{font-size:32px}.hero canvas{width:66%;right:-13%}.hero p{font-size:13px}.eyebrow,.model{font-size:10px}.grid{gap:8px}.art{height:95px}.card-copy,.tile{padding:11px}.card h3{font-size:15px}.card footer{align-items:start;flex-direction:column}.two{grid-template-columns:1fr}.section-head{margin-top:21px}}
+
+:root{--bg:#0c0e14;--panel:#151823;--line:#282d3a;--accent:#ff6458}
+body{background:radial-gradient(ellipse at 40% -12%,#241821 0%,transparent 48%),var(--bg)}
+.top{background:#11131a}.brand b{letter-spacing:.16em}.metrics>div{padding-left:17px;border-left:1px solid var(--line)}
+.tabs{gap:30px}.tabs button{padding-inline:4px}.tabs button:hover{color:#fff}
+.hero{min-height:405px;background:radial-gradient(ellipse at 72% 50%,#512931 0%,#211923 54%,#141620 82%);box-shadow:0 18px 45px #06070b66}
+.hero-copy{padding:44px 48px}.hero p{margin:14px 0 9px}.hero .btn{padding:12px 18px}
+.hero.has-cover:after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,#151720 3%,#151720e8 27%,#15172020 58%,transparent 80%),url(hangar.webp) right center/auto 130% no-repeat}
+.hero.has-cover canvas{visibility:hidden}
+.section-head{margin-top:34px}.section-head p{margin-top:5px}.card{transition:border-color .18s ease,transform .18s ease}.card:hover{border-color:#69505b;transform:translateY(-2px)}
+.art{height:148px;background:repeating-linear-gradient(90deg,transparent 0 23px,#adb6ee09 23px 24px),repeating-linear-gradient(0deg,transparent 0 23px,#adb6ee09 23px 24px),radial-gradient(ellipse at 50% 65%,#34374d,#191c28 75%)}
+.tile{border-top:2px solid #79515c}.tile h3{margin-top:7px}.log{background:#11131b;border-radius:8px;padding:12px}
+@media(max-width:800px){.hero{min-height:340px}.hero-copy{padding:28px}}
+@media(max-width:520px){.metrics>div{padding-left:7px}.tabs{gap:0}.tabs button{padding-inline:9px}.hero{min-height:300px}.hero-copy{padding:17px}.hero.has-cover:after{background:linear-gradient(90deg,#151720 4%,#151720e8 30%,#15172025 77%,transparent),url(hangar.webp) 61px center/auto 100% no-repeat}.art{height:105px}.section-head{margin-top:24px}}
+@media(prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}}
 </style>
-<main>
-<h1>鋼鐵擂台</h1><strong id="wallet"></strong>
-<noscript>請啟用 JavaScript，再用瀏覽器開啟呢個遊戲。</noscript>
-<section id="intro"><form id="entry"><h2>登記機師代號</h2><label>代號 <input id="alias" required maxlength="20"></label> <button class="primary">入機庫</button><p>開局有基本機械人、機關槍同 $50,000 金幣。</p></form></section>
-<section id="garage" hidden>
-<h2 id="pilotName"></h2><p id="stats"></p><button id="launch" class="primary">出戰</button>
-<article><h3>裝甲用鐵</h3><p>每 10 kg 售 $100，增加 1,000 戰力。</p><label>份數 <input id="lots" type="number" min="1" value="1"></label> <button id="iron">買鐵並裝上</button></article>
-<div id="shop" class="shop"></div>
-<details><summary>教學同部件圖鑑</summary><p>買鐵會加大機體。出戰後自己移動同開火，武器會瞄準最近嘅敵機。三架敵機一齊入場，打低晒先有獎金。受傷可以行入綠色維修區，俾 $400 回最多 5,000 HP。</p><ul id="catalog"></ul></details>
-</section>
-<section id="arena" hidden>
-<div id="hud" class="hud"></div>
-<div id="field" aria-label="戰場"><div id="pad" class="pad">＋ 維修區</div><div id="ally" class="unit"><span class="tag">你</span><div class="robot"></div></div><div id="fx" class="fx" hidden></div></div>
-<div class="row"><button data-control="up" aria-label="向前">▲</button><button data-control="left" aria-label="向左">◀</button><button data-control="down" aria-label="向後">▼</button><button data-control="right" aria-label="向右">▶</button><button data-control="fire" class="primary">開火</button><button id="repair">維修 · $400</button><button id="back">返機庫</button></div>
-<p id="status" role="status"></p>
-<div class="row"><label>鏡頭距離 <input id="distance" type="range" min="5" max="12" value="8"></label><label>跟隨靈敏度 <input id="sensitivity" type="range" min="2" max="14" value="7"></label></div>
-<p>WASD／方向鍵移動 · 空白鍵開火</p>
-</section>
-<p id="notice" role="status"></p>
-</main>
+</head>
+<body>
+<header class="top"><div class="shell"><div class="brand"><span class="mark" aria-hidden="true">◈</span><div><b>GUNDAM</b><small>機艙模擬器</small></div></div><div class="metrics"><div><small>可用資金</small><strong id="funds"></strong></div><div><small>材料</small><strong id="materials"></strong></div><div><small>機體</small><strong id="count"></strong></div></div></div></header>
+<main class="shell"><nav class="tabs" aria-label="遊戲分頁" role="tablist"></nav><section id="screen" role="tabpanel"></section><footer class="site-foot">遊戲進度會自動儲存喺此瀏覽器。</footer></main>
+<div class="toast" role="status" id="toast"></div>
+<dialog id="battle"><div class="dialog-head"><h2>模擬對戰</h2><button type="button" class="btn" data-action="close">離開</button></div><div id="combat"></div></dialog>
 <script>
 'use strict';
-const $ = id => document.getElementById(id);
-const maxHP = 20000;
-const pad = {x:-5,z:3};
-const storageKey = 'steel-ring-manual-v1';
-const groups = {
-  weapons:{name:'右臂武器',items:[
-    {id:'gun',name:'機關槍',price:500,damage:50,interval:.2,info:'每發 50 傷害，無限彈藥'},
-    {id:'beam',name:'光速武器',price:5000,damage:1000,interval:3,info:'每 3 秒一發，每發 1,000 傷害，無限彈藥'}
-  ]},
-  elements:{name:'武器元素槽',items:[
-    {id:'none',name:'無元素',price:0,bonus:0,info:'使用武器基本傷害'},
-    {id:'fire',name:'火元素',price:900,bonus:.25,info:'武器傷害加 25%'},
-    {id:'ice',name:'冰元素',price:900,bonus:.10,info:'傷害加 10%，敵機開火變慢'},
-    {id:'electric',name:'電元素',price:1200,bonus:.15,info:'傷害加 15%，每第三發再加 50% 基本傷害'}
-  ]},
-  parts:{name:'胸部',items:[
-    {id:'frame',name:'基本胸甲',price:0,power:1000,guard:0,info:'提供 1,000 戰力'},
-    {id:'guard',name:'強化胸甲',price:1800,power:1500,guard:.25,info:'提供 1,500 戰力，受到嘅傷害減 25%'}
-  ]}
-};
-const types = [
-  {name:'輕型斥候',hp:1200,damage:450,interval:1.7,speed:1.25,size:.85,color:'#ffc265'},
-  {name:'突擊機',hp:2000,damage:650,interval:1.4,speed:.95,size:1,color:'#ff8c68'},
-  {name:'重裝機',hp:3000,damage:900,interval:2.1,speed:.55,size:1.2,color:'#d5a3ff'}
-];
-const format = value => value.toLocaleString('en-HK');
-const money = value => '$' + format(value);
-const clamp = (n,min,max) => Math.max(min,Math.min(max,n));
-const say = message => { $('notice').textContent = message; };
-let pilot;
-try { pilot = JSON.parse(localStorage.getItem(storageKey)); } catch {}
-let battle = null;
-const camera = {x:0,z:0};
-const keys = new Set();
-const pointers = new Map();
-const bindings = {KeyW:'up',ArrowUp:'up',KeyA:'left',ArrowLeft:'left',KeyS:'down',ArrowDown:'down',KeyD:'right',ArrowRight:'right',Space:'fire'};
-
-function save() {
-  try { localStorage.setItem(storageKey,JSON.stringify(pilot)); }
-  catch { say('瀏覽器儲存唔到進度。'); }
+const units = [
+ ['aegis','神盾高達','SEED',0,'GAT-X303','#ef6269'],
+ ['strike','突擊高達','SEED',5500,'GAT-X105','#619ed6'],
+ ['blitz','閃電高達','SEED',6000,'GAT-X207','#ad80d9'],
+ ['justice','正義高達','SEED',7000,'ZGMF-X09A','#ed779c'],
+ ['freedom','自由高達','SEED',8000,'ZGMF-X10A','#77aefb'],
+ ['rx','元祖高達','UC',6500,'RX-78-2','#ffc66d'],
+ ['unicorn','獨角獸高達','UC',9500,'RX-0','#fc8f9a'],
+ ['exia','能天使高達','00',7500,'GN-001','#74e4b6'],
+ ['barbatos','巴巴托斯高達','鐵血',7200,'ASW-G-08','#e0a772'],
+ ['aerial','風靈高達','水星',7800,'XVX-016','#7adaed'],
+ ['wing','飛翼零式高達','W',9000,'XXXG-00W0','#d1bdf8']
+].map(([id,name,series,price,model,color])=>({id,name,series,price,model,color}));
+const equipment = [
+ ['rifle','標準光束步槍',500,'提升普通攻擊傷害 8 點。'],
+ ['saber','光束軍刀',800,'提升普通攻擊傷害 12 點。'],
+ ['shield','盾牌',1000,'每次防守額外修復 8 點耐久。'],
+ ['radar','反隱形雷達',5000,'敵機啟動隱形時，仍然可以鎖定。'],
+ ['armor','背部裝甲',8000,'為機體增加 25 點耐久。'],
+ ['blade','隱形瞬殺刃',120000,'隱形後喺敵機背後再現，衝向背部一擊擊墜。每場一次，冷卻 60 秒。']
+].map(([id,name,price,description])=>({id,name,price,description}));
+const stickerNames=['金色','白玉','隱形迷彩','SEED 特別版','終極瞬殺紋章'];
+const rareNames=['黃金','白玉'];
+const tabs=[['hangar','◇','機艙'],['shop','▣','商店'],['hunt','⌖','尋寶'],['craft','✧','創作']];
+const fresh={cash:5000,materials:0,units:['aegis'],gear:[],rare:{},stickers:{},active:'aegis',bladeReady:0};
+const storageKey='gundam-hangar-v1';
+let state;
+try{state={...fresh,...JSON.parse(localStorage.getItem(storageKey))}}catch{state={...fresh}}
+let page='hangar',filter='全部',battle=null,toastTimer;
+const byId=id=>document.getElementById(id);
+const getUnit=id=>units.find(unit=>unit.id===id);
+const has=id=>state.gear.includes(id);
+const amount=value=>value.toLocaleString('en-HK');
+const money=value=>value>=10000&&value%10000===0?amount(value/10000)+' 億':amount(value)+' 萬';
+const rand=(min,max)=>Math.floor(Math.random()*(max-min+1))+min;
+function save(){
+ try{localStorage.setItem(storageKey,JSON.stringify(state))}catch{notify('瀏覽器暫時無法儲存進度。')}
 }
-function spend(price) {
-  if (pilot.coins < price) {
-    say('金幣唔夠。');
-    return false;
+function notify(message){
+ clearTimeout(toastTimer);
+ byId('toast').textContent=message;
+ toastTimer=setTimeout(()=>{byId('toast').textContent=''},3500);
+}
+function stats(){
+ byId('funds').textContent=money(state.cash);
+ byId('materials').textContent=amount(state.materials)+' 份';
+ byId('count').textContent=state.units.length+'/'+units.length;
+}
+function buyButton(item,owned,kind){
+ if(owned)return '<button class="btn owned" disabled>✓ 已擁有</button>';
+ return '<button class="btn" data-action="buy" data-kind="'+kind+'" data-id="'+item.id+'">購買</button>';
+}
+function art(unit,hero=false){
+ return '<canvas class="'+(hero?'hero-art':'art')+'" data-unit="'+unit.id+'" aria-hidden="true"></canvas>';
+}
+function hangar(){
+ const active=getUnit(state.active);
+ const series=['全部',...new Set(units.map(unit=>unit.series))];
+ return '<div class="hero'+(active.id==='aegis'?' has-cover':'')+'">'+art(active,true)+'<div class="hero-copy"><div class="eyebrow">◆ 現役機體</div><h1>'+active.name+'</h1><div class="model">'+active.model+' / '+active.series+'</div><p>駕駛機體出戰，贏取獎金解鎖新機。</p><button class="btn primary" data-action="battle">開始對戰 →</button></div></div>'+
+ '<div class="section-head"><div><h2>機體圖鑑</h2><p>已收集 '+state.units.length+' / '+units.length+' 部機體</p></div><div class="filters" aria-label="系列篩選">'+series.map(label=>'<button data-action="filter" data-id="'+label+'" aria-pressed="'+(label===filter)+'">'+label+'</button>').join('')+'</div></div>'+
+ '<div class="grid">'+units.filter(unit=>filter==='全部'||filter===unit.series).map(unit=>'<article class="card">'+art(unit)+'<div class="card-copy"><span class="tag">'+unit.series+' · '+unit.model+'</span><h3>'+unit.name+'</h3><footer><span class="price">'+(unit.price?money(unit.price):'免費')+'</span>'+buyButton(unit,state.units.includes(unit.id),'units')+'</footer>'+
+ (state.units.includes(unit.id)&&unit.id!==state.active?'<button class="btn" style="margin-top:8px" data-action="equip" data-id="'+unit.id+'">設為現役</button>':'')+'</div></article>').join('')+'</div>';
+}
+function shop(){
+ return '<div class="intro"><h1>武器庫</h1><p>已擁有嘅裝備會自動用於模擬對戰。</p></div><div class="grid">'+equipment.map((item,index)=>'<article class="tile"><span class="tag">'+(index===5?'終極武器':'裝備')+'</span><h3>'+item.name+'</h3><p>'+item.description+'</p><div class="price">'+money(item.price)+'</div>'+buyButton(item,has(item.id),'gear')+'</article>').join('')+'</div>';
+}
+function inventory(items,names){
+ return names.some(name=>items[name])?'<ul class="list">'+names.filter(name=>items[name]).map(name=>'<li><span>'+name+'</span><strong>× '+items[name]+'</strong></li>').join('')+'</ul>':'<p>暫時未有收藏。</p>';
+}
+function hunt(){
+ return '<div class="intro"><h1>尋寶</h1><p>每次可掘到 1 至 5 份材料，每份附帶 100 萬獎金。</p></div><div class="two"><article class="tile"><h2>派出機體</h2><p>每次有 20% 機會額外掘到稀有材料。</p><label for="prospector">尋寶機體</label><select id="prospector">'+state.units.map(id=>'<option value="'+id+'" '+(id===state.active?'selected':'')+'>'+getUnit(id).name+'</option>').join('')+'</select><button class="btn primary" data-action="hunt">出發尋寶 →</button><p id="hunt-result" role="status" hidden></p></article><article class="tile"><h2>稀有材料</h2><div id="rare-stock">'+inventory(state.rare,rareNames)+'</div></article></div>';
+}
+function craft(){
+ return '<div class="intro"><h1>創作工房</h1><p>用 3 份普通材料，隨機製作一張膠貼。</p></div><div class="two"><article class="tile"><h2>製作膠貼</h2><p>可製作款式</p><div class="inventory">'+stickerNames.map(name=>'<span class="pill">'+name+'</span>').join('')+'</div><button class="btn primary" data-action="craft" '+(state.materials<3?'disabled':'')+'>製作膠貼 · 3 份材料</button><p id="craft-result" role="status" hidden></p></article><article class="tile"><h2>膠貼收藏</h2><div id="sticker-stock">'+inventory(state.stickers,stickerNames)+'</div></article></div>';
+}
+function render(focusSelector){
+ stats();
+ document.querySelector('.tabs').innerHTML=tabs.map(([id,icon,label])=>'<button id="tab-'+id+'" aria-controls="screen" role="tab" aria-selected="'+(id===page)+'" tabindex="'+(id===page?0:-1)+'" data-action="tab" data-id="'+id+'"><span aria-hidden="true">'+icon+'</span>'+label+'</button>').join('');
+ byId('screen').setAttribute('aria-labelledby','tab-'+page);
+ byId('screen').innerHTML={hangar,shop,hunt,craft}[page]();
+ drawAll();
+ if(focusSelector)document.querySelector(focusSelector)?.focus();
+}
+function drawAll(){
+ document.querySelectorAll('canvas').forEach(canvas=>{
+  const {width,height}=canvas.getBoundingClientRect();
+  const dpi=Math.min(devicePixelRatio,2);
+  canvas.width=Math.round(width*dpi);
+  canvas.height=Math.round(height*dpi);
+  const ctx=canvas.getContext('2d');
+  const unit=getUnit(canvas.dataset.unit);
+  const hero=canvas.classList.contains('hero-art');
+  ctx.scale(dpi,dpi);
+  ctx.translate(width*(hero?.57:.5),height*(hero?.53:.54));
+  const scale=Math.min(width/(hero?330:250),height/240);
+  ctx.scale(scale,scale);
+  const color=unit.color;
+  function poly(points,fill,stroke='#141522'){
+   ctx.beginPath();
+   points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+   ctx.closePath();
+   ctx.fillStyle=fill;ctx.fill();
+   ctx.strokeStyle=stroke;ctx.lineWidth=1.5;ctx.stroke();
   }
-  pilot.coins -= price;
-  return true;
+  ctx.strokeStyle=color+'55';
+  [76,109].forEach(radius=>{ctx.beginPath();ctx.arc(0,0,radius,0,Math.PI*2);ctx.stroke()});
+  ctx.setLineDash([4,7]);ctx.beginPath();ctx.arc(0,0,121,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+  const design=units.indexOf(unit);
+  [-1,1].forEach(side=>{
+   ctx.save();ctx.scale(side,1);
+   const wing=design%3*12;
+   poly([[38,39],[62,-60-wing],[113,-83-wing],[94,-12],[69,43]],'#272a39',color+'99');
+   poly([[68,-53-wing],[106,-75-wing],[92,-40],[72,-26]],color+'aa');
+   poly([[19,23],[43,18],[62,51],[52,96],[29,103],[16,58]],'#37384a');
+   poly([[32,54],[55,48],[51,84],[31,93]],color);
+   poly([[29,89],[53,84],[61,106],[30,114],[20,106]],'#d6d8e4');
+   poly([[40,-38],[73,-48],[92,-31],[78,-7],[45,-9]],color);
+   poly([[41,-31],[68,-41],[85,-29],[69,-24],[48,-21]],'#f6eaf1');
+   poly([[65,-11],[86,-15],[84,31],[64,44],[54,29]],'#aeb0c1');
+   poly([[75,-8],[84,-11],[81,23],[70,28]],color);
+   poly([[61,27],[81,22],[76,48],[60,48]],'#3b3d50');
+   ctx.restore();
+  });
+  poly([[-47,-33],[-20,-48],[20,-48],[47,-33],[34,11],[14,30],[-14,30],[-34,11]],'#b4b5c7');
+  poly([[-44,-29],[-18,-32],[0,-20],[18,-32],[44,-29],[29,-7],[0,4],[-29,-7]],color);
+  poly([[-28,-7],[0,4],[28,-7],[17,16],[0,24],[-17,16]],'#333649');
+  poly([[-7,-16],[7,-16],[11,-4],[0,3],[-11,-4]],'#fff0ad');
+  poly([[-17,-63],[-11,-76],[11,-76],[17,-63],[15,-45],[0,-36],[-15,-45]],'#dedee9');
+  poly([[-15,-59],[15,-59],[11,-50],[0,-48],[-11,-50]],'#1b2030');
+  poly([[-11,-57],[-2,-54],[-3,-51],[-10,-52]],'#95fff1','#95fff1');
+  poly([[11,-57],[2,-54],[3,-51],[10,-52]],'#95fff1','#95fff1');
+  poly([[-4,-62],[-29,-84],[-21,-82],[0,-68],[21,-82],[29,-84],[4,-62]],'#ffdb91');
+  poly([[-5,-67],[0,-75],[5,-67],[0,-60]],color);
+ });
 }
-function wallet() { $('wallet').textContent = '金幣 ' + money(pilot.coins); }
-function equipped(group) {
-  const items = groups[group].items;
-  return items.find(item => item.id === pilot[group]) || items[0];
+let resizeFrame;
+addEventListener('resize',()=>{cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(drawAll)});
+function buy(kind,id){
+ const item=(kind==='units'?units:equipment).find(entry=>entry.id===id);
+ if(!item||state[kind].includes(id))return;
+ if(state.cash<item.price){notify('資金不足，仲差 '+money(item.price-state.cash)+'。');return}
+ state.cash-=item.price;
+ state[kind].push(id);
+ save();render();notify('已購買 '+item.name+'！');
 }
-function showGarage() {
-  $('intro').hidden = true;
-  $('arena').hidden = true;
-  $('garage').hidden = false;
-  wallet();
-  $('pilotName').textContent = pilot.name + ' 嘅機械人';
-  $('stats').textContent = '戰力 ' + format(equipped('parts').power + pilot.iron*100) +
-    ' · 鐵 ' + format(pilot.iron) + ' kg · 20,000 HP · ' + pilot.wins + ' 勝';
-  $('shop').replaceChildren();
-  for (const [group,{name,items}] of Object.entries(groups)) {
-    const panel = document.createElement('article');
-    const title = document.createElement('h3');
-    title.textContent = name;
-    panel.append(title);
-    for (const item of items) {
-      const row = document.createElement('p');
-      const button = document.createElement('button');
-      const owned = pilot.owned.includes(item.id);
-      button.disabled = equipped(group).id === item.id;
-      button.textContent = button.disabled ? '已裝上' : owned ? '裝上' : '買並裝上 · ' + money(item.price);
-      button.onclick = () => {
-        if (!owned && !spend(item.price)) return;
-        if (!owned) pilot.owned.push(item.id);
-        pilot[group] = item.id;
-        say('已裝上' + item.name + '。');
-        save();
-        showGarage();
-      };
-      row.append(item.name + ' ',button);
-      panel.append(row);
-    }
-    $('shop').append(panel);
-  }
+function huntOnce(){
+ const unit=getUnit(byId('prospector').value);
+ const count=rand(1,5);
+ const rare=Math.random()<.2?rareNames[rand(0,rareNames.length-1)]:null;
+ state.materials+=count;
+ state.cash+=count*100;
+ if(rare)state.rare[rare]=(state.rare[rare]||0)+1;
+ save();stats();
+ byId('rare-stock').innerHTML=inventory(state.rare,rareNames);
+ const result=byId('hunt-result');
+ result.hidden=false;
+ result.textContent=unit.name+'掘到 '+count+' 份材料，獲得 '+money(count*100)+(rare?'，額外發現 '+rare:'')+'。';
 }
-function catalogLine(text) {
-  const li = document.createElement('li');
-  li.textContent = text;
-  $('catalog').append(li);
+function craftOnce(){
+ if(state.materials<3)return;
+ const name=stickerNames[rand(0,stickerNames.length-1)];
+ state.materials-=3;
+ state.stickers[name]=(state.stickers[name]||0)+1;
+ save();stats();
+ byId('sticker-stock').innerHTML=inventory(state.stickers,stickerNames);
+ const result=byId('craft-result');
+ result.hidden=false;result.textContent='製作成功 · '+name;
+ document.querySelector('[data-action="craft"]').disabled=state.materials<3;
 }
-catalogLine('裝甲用鐵 · 機身 · $100／10 kg · 加 1,000 戰力');
-for (const {name,items} of Object.values(groups)) {
-  for (const item of items) catalogLine(item.name + ' · ' + name + ' · ' + money(item.price) + ' · ' + item.info);
+function startBattle(){
+ const max=100+(has('armor')?25:0);
+ battle={max,hp:max,enemy:100,turn:0,used:false,done:false,message:'敵機已進入模擬戰場。'};
+ renderBattle();byId('battle').showModal();
 }
-$('entry').onsubmit = event => {
-  event.preventDefault();
-  const name = $('alias').value.trim();
-  if (!name) return;
-  pilot = {name,coins:50000,iron:0,wins:0,owned:['gun','none','frame'],weapons:'gun',elements:'none',parts:'frame'};
-  save();
-  showGarage();
-};
-$('iron').onclick = () => {
-  const lots = $('lots').valueAsNumber;
-  if (!Number.isSafeInteger(lots) || lots < 1) return say('請輸入至少 1 份整數。');
-  if (!spend(lots*100)) return;
-  pilot.iron += lots*10;
-  say('已裝上 ' + format(lots*10) + ' kg 鐵。');
-  save();
-  showGarage();
-};
-
-function clearInput() { keys.clear(); pointers.clear(); }
-function held(action) {
-  return [...keys].some(key => bindings[key] === action) || [...pointers.values()].includes(action);
+function renderBattle(){
+ const combat=byId('combat');
+ const focused=document.activeElement?.dataset.action;
+ combat.innerHTML='<div class="health"><div>'+getUnit(state.active).name+' · '+battle.hp+'/'+battle.max+'<progress aria-label="我方耐久" max="'+battle.max+'" value="'+battle.hp+'"></progress></div><div>模擬敵機 · '+battle.enemy+'/100<progress aria-label="敵方耐久" max="100" value="'+battle.enemy+'"></progress></div></div>'+
+ '<p class="log" role="status">'+battle.message+'</p><div class="battle-actions">'+(battle.done?'<button class="btn primary" data-action="again">再戰一場</button>':'<button class="btn primary" data-action="attack">攻擊</button><button class="btn" data-action="guard">防守修復</button>'+(has('blade')?'<button class="btn" data-action="blade">隱形瞬殺刃</button>':''))+'</div>';
+ updateBlade();
+ combat.querySelector('[data-action="'+focused+'"]:enabled')?.focus();
 }
-window.addEventListener('keydown',event => {
-  if (!battle?.running || !bindings[event.code] || event.target.tagName === 'INPUT') return;
-  event.preventDefault();
-  keys.add(event.code);
+function updateBlade(){
+ const button=byId('combat').querySelector('[data-action="blade"]');
+ if(!button||!battle)return;
+ const seconds=Math.max(0,Math.ceil((state.bladeReady-Date.now())/1000));
+ button.disabled=battle.used||seconds>0;
+ button.textContent=battle.used?'本場已使用':seconds?'隱形瞬殺刃 · '+seconds+' 秒':'隱形瞬殺刃';
+}
+function playTurn(action){
+ if(!battle||battle.done)return;
+ let message;
+ if(action==='blade'){
+  if(!has('blade')||battle.used||Date.now()<state.bladeReady)return;
+  battle.used=true;
+  state.bladeReady=Date.now()+60000;
+  battle.enemy=0;
+  message='機體隱形後喺敵機背後再現，一擊擊墜。';
+ }else if(action==='guard'){
+  const heal=Math.min(battle.max-battle.hp,18+(has('shield')?8:0));
+  battle.hp+=heal;message='防守修復 '+heal+' 點耐久。';
+ }else if(battle.turn%3===2&&!has('radar')){
+  message='敵機隱形，攻擊落空。';
+ }else{
+  const unitBonus=Math.floor(getUnit(state.active).price/1500);
+  const damage=rand(24,31)+unitBonus+(has('rifle')?8:0)+(has('saber')?12:0);
+  battle.enemy=Math.max(0,battle.enemy-damage);
+  message='命中敵機，造成 '+damage+' 點傷害。';
+ }
+ if(!battle.enemy){
+  battle.done=true;state.cash+=1500;
+  message+=' 勝利！獲得 1,500 萬。';
+ }else{
+  const damage=action==='guard'?rand(4,7):rand(12,19);
+  battle.hp=Math.max(0,battle.hp-damage);
+  message+=' 敵機反擊 '+damage+' 點。';
+  if(!battle.hp){battle.done=true;state.cash+=300;message+=' 對戰結束，獲得 300 萬。'}
+ }
+ battle.turn++;
+ battle.message=message;
+ save();stats();renderBattle();
+}
+document.addEventListener('click',event=>{
+ const button=event.target.closest('[data-action]');
+ if(!button)return;
+ const {action,id,kind}=button.dataset;
+ switch(action){
+  case 'tab':page=id;render('#tab-'+id);break;
+  case 'filter':filter=id;render('.filters [aria-pressed="true"]');break;
+  case 'buy':buy(kind,id);break;
+  case 'equip':if(state.units.includes(id)){state.active=id;save();render();notify('已換上 '+getUnit(id).name)}break;
+  case 'hunt':huntOnce();break;
+  case 'craft':craftOnce();break;
+  case 'battle':startBattle();break;
+  case 'close':byId('battle').close();break;
+  case 'again':byId('battle').close();startBattle();break;
+  case 'attack':case 'guard':case 'blade':playTurn(action);break;
+ }
 });
-window.addEventListener('keyup',event => keys.delete(event.code));
-window.addEventListener('blur',clearInput);
-document.addEventListener('visibilitychange',() => { if (document.hidden) clearInput(); });
-for (const button of document.querySelectorAll('[data-control]')) {
-  button.addEventListener('pointerdown',event => {
-    if (!battle?.running || event.button !== 0) return;
-    event.preventDefault();
-    button.setPointerCapture?.(event.pointerId);
-    pointers.set(event.pointerId,button.dataset.control);
-  });
-  for (const type of ['pointerup','pointercancel','lostpointercapture']) {
-    button.addEventListener(type,event => pointers.delete(event.pointerId));
-  }
-}
-
-function meter(name,enemy=false) {
-  const box = document.createElement('div');
-  const label = document.createElement('span');
-  const bar = document.createElement('progress');
-  box.className = enemy ? 'foe' : '';
-  bar.setAttribute('aria-label',name + ' HP');
-  box.append(label,bar);
-  $('hud').append(box);
-  return {label,bar};
-}
-function setMeter(meter,name,hp,max) {
-  meter.label.textContent = name + ' · ' + format(hp) + ' / ' + format(max);
-  meter.bar.max = max;
-  meter.bar.value = hp;
-}
-function spawn(type,index) {
-  const unit = document.createElement('div');
-  const label = document.createElement('span');
-  const robot = document.createElement('div');
-  unit.className = 'unit foe';
-  unit.style.setProperty('--tone',type.color);
-  label.className = 'tag';
-  label.textContent = type.name;
-  robot.className = 'robot';
-  unit.append(label,robot);
-  $('field').append(unit);
-  const max = type.hp + battle.level*350;
-  return {type,unit,meter:meter(type.name,true),hp:max,max,x:(index-1)*6,z:13,nextAttack:2+index*.35};
-}
-$('launch').onclick = () => {
-  clearInput();
-  say('');
-  camera.x = camera.z = 0;
-  for (const unit of $('field').querySelectorAll('.foe')) unit.remove();
-  $('hud').replaceChildren();
-  battle = {running:true,x:0,z:0,hp:maxHP,time:0,nextShot:0,shots:0,level:pilot.wins,fx:null};
-  battle.meter = meter('我方');
-  battle.enemies = types.map(spawn);
-  $('garage').hidden = true;
-  $('arena').hidden = false;
-  $('status').textContent = '三架敵機已入場！按住「開火」攻擊。';
-  draw();
-};
-function atPad() {
-  return Math.abs(battle.x-pad.x) <= 1.45 && Math.abs(battle.z-pad.z) <= 1.2;
-}
-$('repair').onclick = () => {
-  if (!battle?.running || !atPad() || battle.hp === maxHP || !spend(400)) return;
-  const gain = Math.min(5000,maxHP-battle.hp);
-  battle.hp += gain;
-  $('status').textContent = '維修完成，回復 ' + format(gain) + ' HP。';
-  wallet();
-  save();
-  draw();
-};
-$('back').onclick = () => {
-  if (battle?.running) return;
-  battle = null;
-  say('');
-  showGarage();
-};
-function finish(won) {
-  battle.running = false;
-  clearInput();
-  if (!won) {
-    $('status').textContent = '機體停機。返機庫整備，下場以滿 HP 出戰。';
-    return;
-  }
-  const reward = 4500 + battle.level*750;
-  pilot.wins++;
-  pilot.coins += reward;
-  $('status').textContent = '三架敵機已擊倒！獲得 ' + money(reward) + '。';
-  wallet();
-  save();
-}
-
-function simulate(dt) {
-  const b = battle;
-  b.time += dt;
-  const dx = Number(held('right')) - Number(held('left'));
-  const dz = Number(held('up')) - Number(held('down'));
-  const length = Math.hypot(dx,dz) || 1;
-  b.x = clamp(b.x + dx*5*dt/length,-8,8);
-  b.z = clamp(b.z + dz*5*dt/length,-2,10);
-
-  const alive = b.enemies.filter(enemy => enemy.hp > 0);
-  alive.forEach(enemy => {
-    const index = b.enemies.indexOf(enemy);
-    enemy.x = (index-1)*6 + Math.sin(b.time*enemy.type.speed)*.7;
-    enemy.z = 13 + Math.sin(b.time*.5 + index)*.7;
-  });
-  const element = equipped('elements');
-  if (held('fire') && b.time >= b.nextShot) {
-    const distance = enemy => Math.hypot(enemy.x-b.x,enemy.z-b.z);
-    const target = alive.reduce((nearest,enemy) => distance(enemy) < distance(nearest) ? enemy : nearest);
-    const weapon = equipped('weapons');
-    b.shots++;
-    const pulse = element.id === 'electric' && b.shots % 3 === 0 ? .5 : 0;
-    const ironBonus = .12*Math.log2(1+pilot.iron/10);
-    const damage = Math.round(weapon.damage*(1+element.bonus+pulse+ironBonus));
-    target.hp = Math.max(0,target.hp-damage);
-    b.nextShot = b.time+weapon.interval;
-    b.fx = {x:target.x,z:target.z,damage,until:b.time+.4};
-    if (target.hp === 0 && alive.length === 1) return finish(true);
-  }
-  const guard = equipped('parts').guard;
-  let damage = 0;
-  for (const enemy of alive) {
-    if (!enemy.hp || b.time < enemy.nextAttack) continue;
-    damage += Math.round((enemy.type.damage+b.level*100)*.65*(1-guard));
-    enemy.nextAttack = b.time + enemy.type.interval + (element.id === 'ice' ? .5 : 0);
-  }
-  if (damage) {
-    b.hp = Math.max(0,b.hp-damage);
-    b.fx = {x:b.x,z:b.z,damage,until:b.time+.4};
-    if (!b.hp) finish(false);
-  }
-}
-
-function place(element,x,z) {
-  const distance = Number($('distance').value);
-  const depth = Math.max(3,distance+z-camera.z);
-  element.style.left = clamp(50+(x-camera.x)*60/depth,12,88) + '%';
-  element.style.top = clamp(36+340/depth,50,91) + '%';
-}
-function draw() {
-  const b = battle;
-  setMeter(b.meter,'我方',b.hp,maxHP);
-  $('ally').hidden = b.hp === 0;
-  $('ally').style.scale = 1 + Math.min(.75,Math.log2(1+pilot.iron/80)*.14);
-  place($('ally'),b.x,b.z);
-  place($('pad'),pad.x,pad.z);
-  for (const enemy of b.enemies) {
-    setMeter(enemy.meter,enemy.type.name,enemy.hp,enemy.max);
-    enemy.unit.hidden = enemy.hp === 0;
-    enemy.unit.style.scale = enemy.type.size;
-    place(enemy.unit,enemy.x,enemy.z);
-  }
-  $('repair').disabled = !b.running || !atPad() || b.hp === maxHP;
-  $('back').disabled = b.running;
-  $('fx').hidden = !b.fx || b.time >= b.fx.until;
-  if (!$('fx').hidden) {
-    $('fx').textContent = '−' + format(b.fx.damage);
-    place($('fx'),b.fx.x,b.fx.z);
-  }
-}
-let previous;
-function tick(now) {
-  const dt = clamp((now-(previous ?? now))/1000,0,.05);
-  previous = now;
-  if (battle?.running) {
-    simulate(dt);
-    const follow = 1-Math.exp(-Number($('sensitivity').value)*dt);
-    camera.x += (battle.x-camera.x)*follow;
-    camera.z += (battle.z-camera.z)*follow;
-    draw();
-  }
-  requestAnimationFrame(tick);
-}
-if (pilot?.name && Array.isArray(pilot.owned)) showGarage();
-requestAnimationFrame(tick);
+document.querySelector('.tabs').addEventListener('keydown',event=>{
+ const index=tabs.findIndex(([id])=>id===page);
+ const target={ArrowLeft:(index+tabs.length-1)%tabs.length,ArrowRight:(index+1)%tabs.length,Home:0,End:tabs.length-1}[event.key];
+ if(target===undefined)return;
+ event.preventDefault();page=tabs[target][0];render('#tab-'+page);
+});
+setInterval(updateBlade,250);
+render();
 </script>
+</body>
 </html>
