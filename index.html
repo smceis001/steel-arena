@@ -24,13 +24,19 @@ body{background:radial-gradient(ellipse at 40% -12%,#241821 0%,transparent 48%),
 @media(max-width:800px){.hero{min-height:340px}.hero-copy{padding:28px}}
 @media(max-width:520px){.metrics>div{padding-left:7px}.tabs{gap:0}.tabs button{padding-inline:9px}.hero{min-height:300px}.hero-copy{padding:17px}.hero.has-cover:after{background:linear-gradient(90deg,#151720 4%,#151720e8 30%,#15172025 77%,transparent),url(hangar.webp) 61px center/auto 100% no-repeat}.art{height:105px}.section-head{margin-top:24px}}
 @media(prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}}
+
+#battle{width:min(740px,calc(100% - 18px));max-height:calc(100dvh - 14px);padding:14px;overscroll-behavior:contain}.dialog-head{align-items:center}.dialog-head h2{font-size:20px}
+.arena-hud,.arena-status,.arena-controls{display:flex;align-items:center;justify-content:space-between;gap:12px}.arena-hud{padding:10px 4px;font:700 16px ui-monospace,monospace}.blue{color:#65e6e0}.red{color:#ff796b}
+.arena-field{position:relative;border:1px solid #3b4a5e;border-radius:10px;overflow:hidden;background:#131c27}.arena-field canvas{display:block;width:100%;height:auto;max-height:49dvh;object-fit:contain;cursor:crosshair;touch-action:none}.arena-overlay{position:absolute;inset:0;background:#0c101bdd;display:grid;place-content:center;justify-items:center;gap:10px}.arena-overlay[hidden]{display:none}.arena-overlay h3{font-size:30px}
+.arena-status{padding-top:9px;font-size:12px}.arena-status progress{width:auto;min-width:24px;flex:1;accent-color:#65e6e0}.arena-controls{margin:9px 0}.arena-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.arena-actions button,.dpad button{touch-action:none;user-select:none;min-height:40px}.dpad{display:grid;grid-template-columns:repeat(3,40px);gap:3px}.dpad button{padding:0}.dpad .up{grid-column:2}.dpad .left{grid-column:1}.arena-help{font-size:11px;line-height:1.55}
+@media(max-width:520px){#battle{padding:9px}.arena-actions .btn{padding:6px 9px;font-size:12px}.arena-controls{gap:6px}.arena-field canvas{max-height:none}}
 </style>
 </head>
 <body>
 <header class="top"><div class="shell"><div class="brand"><span class="mark" aria-hidden="true">◈</span><div><b>GUNDAM</b><small>機艙模擬器</small></div></div><div class="metrics"><div><small>可用資金</small><strong id="funds"></strong></div><div><small>材料</small><strong id="materials"></strong></div><div><small>機體</small><strong id="count"></strong></div></div></div></header>
 <main class="shell"><nav class="tabs" aria-label="遊戲分頁" role="tablist"></nav><section id="screen" role="tabpanel"></section><footer class="site-foot">遊戲進度會自動儲存喺此瀏覽器。</footer></main>
 <div class="toast" role="status" id="toast"></div>
-<dialog id="battle"><div class="dialog-head"><h2>模擬對戰</h2><button type="button" class="btn" data-action="close">離開</button></div><div id="combat"></div></dialog>
+<dialog id="battle" aria-labelledby="arena-title"><div class="dialog-head"><h2 id="arena-title">即時佔點戰</h2><button type="button" class="btn" data-action="close">離開</button></div><div id="combat"></div></dialog>
 <script>
 'use strict';
 const units = [
@@ -47,9 +53,9 @@ const units = [
  ['wing','飛翼零式高達','W',9000,'XXXG-00W0','#d1bdf8']
 ].map(([id,name,series,price,model,color])=>({id,name,series,price,model,color}));
 const equipment = [
- ['rifle','標準光束步槍',500,'提升普通攻擊傷害 8 點。'],
- ['saber','光束軍刀',800,'提升普通攻擊傷害 12 點。'],
- ['shield','盾牌',1000,'每次防守額外修復 8 點耐久。'],
+ ['rifle','標準光束步槍',500,'提升光束傷害 8 點。'],
+ ['saber','光束軍刀',800,'提升光束傷害 12 點。'],
+ ['shield','盾牌',1000,'啟動護盾時額外修復 8 點耐久。'],
  ['radar','反隱形雷達',5000,'敵機啟動隱形時，仍然可以鎖定。'],
  ['armor','背部裝甲',8000,'為機體增加 25 點耐久。'],
  ['blade','隱形瞬殺刃',120000,'隱形後喺敵機背後再現，衝向背部一擊擊墜。每場一次，冷卻 60 秒。']
@@ -91,7 +97,7 @@ function art(unit,hero=false){
 function hangar(){
  const active=getUnit(state.active);
  const series=['全部',...new Set(units.map(unit=>unit.series))];
- return '<div class="hero'+(active.id==='aegis'?' has-cover':'')+'">'+art(active,true)+'<div class="hero-copy"><div class="eyebrow">◆ 現役機體</div><h1>'+active.name+'</h1><div class="model">'+active.model+' / '+active.series+'</div><p>駕駛機體出戰，贏取獎金解鎖新機。</p><button class="btn primary" data-action="battle">開始對戰 →</button></div></div>'+
+ return '<div class="hero'+(active.id==='aegis'?' has-cover':'')+'">'+art(active,true)+'<div class="hero-copy"><div class="eyebrow">◆ 現役機體</div><h1>'+active.name+'</h1><div class="model">'+active.model+' / '+active.series+'</div><p>駕駛機體出戰，贏取獎金解鎖新機。</p><button class="btn primary" data-action="battle">進入戰場 →</button></div></div>'+
  '<div class="section-head"><div><h2>機體圖鑑</h2><p>已收集 '+state.units.length+' / '+units.length+' 部機體</p></div><div class="filters" aria-label="系列篩選">'+series.map(label=>'<button data-action="filter" data-id="'+label+'" aria-pressed="'+(label===filter)+'">'+label+'</button>').join('')+'</div></div>'+
  '<div class="grid">'+units.filter(unit=>filter==='全部'||filter===unit.series).map(unit=>'<article class="card">'+art(unit)+'<div class="card-copy"><span class="tag">'+unit.series+' · '+unit.model+'</span><h3>'+unit.name+'</h3><footer><span class="price">'+(unit.price?money(unit.price):'免費')+'</span>'+buyButton(unit,state.units.includes(unit.id),'units')+'</footer>'+
  (state.units.includes(unit.id)&&unit.id!==state.active?'<button class="btn" style="margin-top:8px" data-action="equip" data-id="'+unit.id+'">設為現役</button>':'')+'</div></article>').join('')+'</div>';
@@ -117,7 +123,7 @@ function render(focusSelector){
  if(focusSelector)document.querySelector(focusSelector)?.focus();
 }
 function drawAll(){
- document.querySelectorAll('canvas').forEach(canvas=>{
+ document.querySelectorAll('canvas[data-unit]').forEach(canvas=>{
   const {width,height}=canvas.getBoundingClientRect();
   const dpi=Math.min(devicePixelRatio,2);
   canvas.width=Math.round(width*dpi);
@@ -202,59 +208,297 @@ function craftOnce(){
  result.hidden=false;result.textContent='製作成功 · '+name;
  document.querySelector('[data-action="craft"]').disabled=state.materials<3;
 }
+const arenaWidth=640,arenaHeight=440,scoreTarget=65,matchLength=100;
+const cover=[
+ {x:142,y:55,w:49,h:107},{x:449,y:278,w:49,h:107},
+ {x:142,y:278,w:49,h:107},{x:449,y:55,w:49,h:107},
+ {x:255,y:137,w:130,h:29},{x:255,y:274,w:130,h:29}
+];
+const beacons=[{x:320,y:73,label:'A'},{x:320,y:220,label:'B'},{x:320,y:367,label:'C'}];
+const keys=new Set(),held=new Map();
+const colors=['#65e6e0','#ff796b'];
+let frame=0;
+const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
+const gap=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y);
+const angleTo=(from,to)=>Math.atan2(to.y-from.y,to.x-from.x);
+function mech(team,x,y,max,player=false){
+ return {team,x,y,spawnX:x,spawnY:y,max,hp:max,player,nextShot:0,respawn:0,angle:team?Math.PI:0,cloak:0,nextCloak:10,flash:0};
+}
 function startBattle(){
- const max=100+(has('armor')?25:0);
- battle={max,hp:max,enemy:100,turn:0,used:false,done:false,message:'敵機已進入模擬戰場。'};
- renderBattle();byId('battle').showModal();
+ const unit=getUnit(state.active);
+ const player=mech(0,62,220,115+(has('armor')?25:0),true);
+ battle={unit,player,mechs:[player,mech(0,74,310,85),mech(1,578,115,77),mech(1,578,320,77)],
+  zones:beacons.map(zone=>({...zone,control:0,owner:null})),shots:[],effects:[],score:[0,0],
+  time:0,last:performance.now(),aim:null,bladeUsed:false,shieldUntil:0,nextShield:0,done:false};
+ byId('combat').innerHTML=`
+  <div class="arena-hud"><strong class="blue">我方 <span id="score-blue">0</span></strong><span id="arena-clock">1:40</span><strong class="red"><span id="score-red">0</span> 敵方</strong></div>
+  <div class="arena-field">
+   <canvas id="arena" width="${arenaWidth}" height="${arenaHeight}" aria-label="機甲佔點戰場"></canvas>
+   <div id="arena-result" class="arena-overlay" hidden></div>
+  </div>
+  <div class="arena-status"><span>${unit.name}</span><progress id="arena-hp" aria-label="機體耐久" max="${player.max}" value="${player.max}"></progress><span id="arena-hp-text"></span></div>
+  <div class="arena-controls">
+   <div class="dpad" aria-label="移動">
+    <button class="btn up" data-hold="up" aria-label="向上">▲</button><button class="btn left" data-hold="left" aria-label="向左">◀</button>
+    <button class="btn down" data-hold="down" aria-label="向下">▼</button><button class="btn right" data-hold="right" aria-label="向右">▶</button>
+   </div>
+   <div class="arena-actions"><button class="btn" data-action="arena-shield">護盾</button>
+    ${has('blade')?'<button class="btn" data-action="arena-blade">瞬殺刃</button>':''}
+    <button class="btn primary" data-hold="fire">開火</button>
+   </div>
+  </div>
+  <p class="muted arena-help">守住 A、B、C 累積分數，先到 65 分勝出。WASD／方向鍵移動，滑鼠或空格開火，Shift 開盾。手機用方向鍵，按住開火會自動瞄準。</p>`;
+ const canvas=byId('arena');
+ canvas.addEventListener('pointermove',event=>{
+  if(!battle||event.pointerType==='touch')return;
+  const rect=canvas.getBoundingClientRect();
+  const scale=Math.min(rect.width/arenaWidth,rect.height/arenaHeight);
+  battle.aim={x:(event.clientX-rect.left-(rect.width-arenaWidth*scale)/2)/scale,
+   y:(event.clientY-rect.top-(rect.height-arenaHeight*scale)/2)/scale};
+ });
+ canvas.addEventListener('pointerleave',()=>{if(battle)battle.aim=null});
+ canvas.addEventListener('pointerdown',event=>{
+  if(event.pointerType==='touch'||event.button!==0)return;
+  canvas.setPointerCapture(event.pointerId);
+  held.set(event.pointerId,'pointer-fire');
+ });
+ byId('combat').querySelectorAll('[data-hold]').forEach(button=>{
+  button.addEventListener('pointerdown',event=>{
+   event.preventDefault();
+   button.setPointerCapture(event.pointerId);
+   held.set(event.pointerId,button.dataset.hold);
+   if(event.pointerType==='touch')battle.aim=null
+  });
+  button.addEventListener('click',event=>{
+   if(event.detail===0&&button.dataset.hold==='fire'&&battle&&!battle.done)playerFire();
+  });
+ });
+ byId('battle').showModal();
+ drawArena();
+ frame=requestAnimationFrame(arenaTick);
 }
-function renderBattle(){
- const combat=byId('combat');
- const focused=document.activeElement?.dataset.action;
- combat.innerHTML='<div class="health"><div>'+getUnit(state.active).name+' · '+battle.hp+'/'+battle.max+'<progress aria-label="我方耐久" max="'+battle.max+'" value="'+battle.hp+'"></progress></div><div>模擬敵機 · '+battle.enemy+'/100<progress aria-label="敵方耐久" max="100" value="'+battle.enemy+'"></progress></div></div>'+
- '<p class="log" role="status">'+battle.message+'</p><div class="battle-actions">'+(battle.done?'<button class="btn primary" data-action="again">再戰一場</button>':'<button class="btn primary" data-action="attack">攻擊</button><button class="btn" data-action="guard">防守修復</button>'+(has('blade')?'<button class="btn" data-action="blade">隱形瞬殺刃</button>':''))+'</div>';
- updateBlade();
- combat.querySelector('[data-action="'+focused+'"]:enabled')?.focus();
+function blocked(x,y,radius=0){
+ return cover.some(box=>x+radius>box.x&&x-radius<box.x+box.w&&y+radius>box.y&&y-radius<box.y+box.h);
 }
-function updateBlade(){
- const button=byId('combat').querySelector('[data-action="blade"]');
- if(!button||!battle)return;
- const seconds=Math.max(0,Math.ceil((state.bladeReady-Date.now())/1000));
- button.disabled=battle.used||seconds>0;
- button.textContent=battle.used?'本場已使用':seconds?'隱形瞬殺刃 · '+seconds+' 秒':'隱形瞬殺刃';
-}
-function playTurn(action){
- if(!battle||battle.done)return;
- let message;
- if(action==='blade'){
-  if(!has('blade')||battle.used||Date.now()<state.bladeReady)return;
-  battle.used=true;
-  state.bladeReady=Date.now()+60000;
-  battle.enemy=0;
-  message='機體隱形後喺敵機背後再現，一擊擊墜。';
- }else if(action==='guard'){
-  const heal=Math.min(battle.max-battle.hp,18+(has('shield')?8:0));
-  battle.hp+=heal;message='防守修復 '+heal+' 點耐久。';
- }else if(battle.turn%3===2&&!has('radar')){
-  message='敵機隱形，攻擊落空。';
- }else{
-  const unitBonus=Math.floor(getUnit(state.active).price/1500);
-  const damage=rand(24,31)+unitBonus+(has('rifle')?8:0)+(has('saber')?12:0);
-  battle.enemy=Math.max(0,battle.enemy-damage);
-  message='命中敵機，造成 '+damage+' 點傷害。';
+function clearShot(from,to){
+ const length=gap(from,to);
+ for(let offset=8;offset<length;offset+=8){
+  if(blocked(from.x+(to.x-from.x)*offset/length,from.y+(to.y-from.y)*offset/length))return false;
  }
- if(!battle.enemy){
-  battle.done=true;state.cash+=1500;
-  message+=' 勝利！獲得 1,500 萬。';
- }else{
-  const damage=action==='guard'?rand(4,7):rand(12,19);
-  battle.hp=Math.max(0,battle.hp-damage);
-  message+=' 敵機反擊 '+damage+' 點。';
-  if(!battle.hp){battle.done=true;state.cash+=300;message+=' 對戰結束，獲得 300 萬。'}
- }
- battle.turn++;
- battle.message=message;
- save();stats();renderBattle();
+ return true;
 }
+function moveMech(unit,dx,dy,speed,dt){
+ const size=Math.hypot(dx,dy);
+ if(!size)return;
+ const x=clamp(unit.x+dx/size*speed*dt,15,arenaWidth-15);
+ const y=clamp(unit.y+dy/size*speed*dt,15,arenaHeight-15);
+ if(!blocked(x,unit.y,13))unit.x=x;
+ if(!blocked(unit.x,y,13))unit.y=y;
+}
+function findTarget(unit){
+ return battle.mechs.filter(target=>target.team!==unit.team&&target.hp>0&&
+  (target.cloak<=battle.time||(unit.player&&has('radar')))&&clearShot(unit,target))
+  .sort((a,b)=>gap(unit,a)-gap(unit,b))[0];
+}
+function shoot(unit,angle,damage,interval){
+ if(unit.nextShot>battle.time||unit.hp<=0)return;
+ unit.angle=angle;
+ unit.nextShot=battle.time+interval;
+ battle.shots.push({x:unit.x+Math.cos(angle)*17,y:unit.y+Math.sin(angle)*17,angle,damage,team:unit.team,radar:unit.player&&has('radar'),life:1.05});
+}
+const pressed=(key,control)=>keys.has(key)||[...held.values()].includes(control);
+function playerFire(aim=battle.aim){
+ const unit=battle.player;
+ const target=aim||findTarget(unit);
+ shoot(unit,target?angleTo(unit,target):unit.angle,
+  13+Math.floor(battle.unit.price/3400)+(has('rifle')?8:0)+(has('saber')?12:0),.32);
+}
+function useShield(){
+ if(!battle||battle.done||!battle.player.hp||battle.time<battle.nextShield)return;
+ battle.shieldUntil=battle.time+2;
+ battle.nextShield=battle.time+8;
+ if(has('shield'))battle.player.hp=Math.min(battle.player.max,battle.player.hp+8);
+}
+function useBlade(){
+ if(!battle||battle.done||!battle.player.hp||!has('blade')||battle.bladeUsed||Date.now()<state.bladeReady)return;
+ const unit=battle.player;
+ const target=findTarget(unit);
+ if(!target||gap(unit,target)>210){notify('要先靠近並鎖定敵機。');return}
+ battle.bladeUsed=true;
+ state.bladeReady=Date.now()+60000;
+ save();
+ const x=clamp(target.x-Math.cos(target.angle)*31,15,arenaWidth-15);
+ const y=clamp(target.y-Math.sin(target.angle)*31,15,arenaHeight-15);
+ if(!blocked(x,y,13)){unit.x=x;unit.y=y}
+ unit.angle=angleTo(unit,target);
+ unit.cloak=battle.time+.3;
+ impact(target,colors[0],38);
+ hit(target,target.hp);
+}
+function impact(unit,color,radius){
+ battle.effects.push({x:unit.x,y:unit.y,color,radius,until:battle.time+.32});
+}
+function hit(unit,damage){
+ const shield=unit.player&&battle.time<battle.shieldUntil;
+ unit.hp=Math.max(0,unit.hp-damage*(shield?.3:1));
+ unit.flash=battle.time+.1;
+ if(!unit.hp){unit.respawn=battle.time+4;impact(unit,colors[unit.team],28)}
+}
+function botTurn(unit,index,dt){
+ if(index===3&&battle.time>=unit.nextCloak){unit.cloak=battle.time+1.8;unit.nextCloak=battle.time+12}
+ const enemy=findTarget(unit);
+ if(enemy&&gap(unit,enemy)<265)shoot(unit,angleTo(unit,enemy),unit.team?9:11,unit.team?1.08:.82);
+ const goal=battle.zones[index-1];
+ const lane=unit.team?395:245;
+ const waypoint=Math.abs(unit.x-320)>76&&Math.abs(unit.y-goal.y)>15?{x:lane,y:goal.y}:goal;
+ if(gap(unit,goal)>24)moveMech(unit,waypoint.x-unit.x,waypoint.y-unit.y,unit.team?77:90,dt);
+}
+function arenaTick(now){
+ if(!battle||!byId('battle').open)return;
+ const dt=Math.min(.04,(now-battle.last)/1000);
+ battle.last=now;
+ if(!battle.done){
+  battle.time+=dt;
+  const player=battle.player;
+  for(const [index,unit] of battle.mechs.entries()){
+   if(!unit.hp){
+    if(battle.time<unit.respawn)continue;
+    Object.assign(unit,{hp:unit.max,x:unit.spawnX,y:unit.spawnY,nextShot:battle.time+.45});
+   }
+   if(index)botTurn(unit,index,dt);
+  }
+  if(player.hp){
+   const dx=Number(pressed('d','right')||keys.has('arrowright'))-Number(pressed('a','left')||keys.has('arrowleft'));
+   const dy=Number(pressed('s','down')||keys.has('arrowdown'))-Number(pressed('w','up')||keys.has('arrowup'));
+   if(battle.aim)player.angle=angleTo(player,battle.aim);
+   else if(dx||dy)player.angle=Math.atan2(dy,dx);
+   moveMech(player,dx,dy,166,dt);
+   if(pressed(' ','fire')||[...held.values()].includes('pointer-fire'))playerFire();
+  }
+  for(const shot of battle.shots){
+   shot.x+=Math.cos(shot.angle)*470*dt;
+   shot.y+=Math.sin(shot.angle)*470*dt;
+   shot.life-=dt;
+   if(blocked(shot.x,shot.y)||shot.x<0||shot.x>arenaWidth||shot.y<0||shot.y>arenaHeight){shot.life=0;continue}
+   const target=battle.mechs.find(unit=>unit.team!==shot.team&&unit.hp&&gap(shot,unit)<15&&(shot.radar||unit.cloak<=battle.time));
+   if(target){shot.life=0;hit(target,shot.damage);impact(target,colors[shot.team],15)}
+  }
+  battle.shots=battle.shots.filter(shot=>shot.life>0);
+  battle.effects=battle.effects.filter(effect=>effect.until>battle.time);
+  for(const zone of battle.zones){
+   const present=[0,1].map(team=>battle.mechs.some(unit=>unit.team===team&&unit.hp&&gap(unit,zone)<42));
+   if(present[0]!==present[1]){
+    zone.control=clamp(zone.control+(present[0]?1:-1)*dt/.95,-1,1);
+    if(zone.owner===0&&zone.control<=0||zone.owner===1&&zone.control>=0)zone.owner=null;
+    if(zone.control>=1)zone.owner=0;
+    if(zone.control<=-1)zone.owner=1;
+   }
+   if(zone.owner!==null)battle.score[zone.owner]+=dt*1.45;
+  }
+  if(battle.time>=matchLength||battle.score.some(score=>score>=scoreTarget))finishArena();
+  drawArena();
+  if(!battle.done)frame=requestAnimationFrame(arenaTick);
+ }
+}
+function finishArena(){
+ battle.done=true;
+ const [blue,red]=battle.score.map(Math.floor);
+ const result=blue>red?'勝利':blue===red?'和局':'落敗';
+ const reward=blue>red?1500:blue===red?700:300;
+ state.cash+=reward;save();stats();
+ const overlay=byId('arena-result');
+ overlay.hidden=false;
+ overlay.innerHTML='<h3>'+result+'</h3><p>'+blue+' : '+red+' · 獲得 '+money(reward)+'</p><button class="btn primary" data-action="again">再戰一場</button>';
+ overlay.querySelector('button').focus();
+}
+function drawArena(){
+ const ctx=byId('arena').getContext('2d');
+ const {player}=battle;
+ ctx.fillStyle='#131c27';ctx.fillRect(0,0,arenaWidth,arenaHeight);
+ ctx.strokeStyle='#99bbd017';ctx.beginPath();
+ for(let x=0;x<arenaWidth;x+=20){ctx.moveTo(x,0);ctx.lineTo(x,arenaHeight)}
+ for(let y=0;y<arenaHeight;y+=20){ctx.moveTo(0,y);ctx.lineTo(arenaWidth,y)}
+ ctx.stroke();
+ ctx.fillStyle='#65e6e014';ctx.fillRect(0,0,100,arenaHeight);
+ ctx.fillStyle='#ff796b14';ctx.fillRect(arenaWidth-100,0,100,arenaHeight);
+ for(const box of cover){
+  ctx.fillStyle='#0c1119';ctx.fillRect(box.x+4,box.y+5,box.w,box.h);
+  ctx.fillStyle='#354355';ctx.fillRect(box.x,box.y,box.w,box.h);
+  ctx.strokeStyle='#68798d';ctx.strokeRect(box.x+.5,box.y+.5,box.w-1,box.h-1);
+  ctx.fillStyle='#65748a';ctx.fillRect(box.x+4,box.y+4,box.w-8,2);
+ }
+ for(const zone of battle.zones){
+  const color=zone.owner===null?'#b5c3d6':colors[zone.owner];
+  ctx.beginPath();ctx.arc(zone.x,zone.y,42,0,Math.PI*2);
+  ctx.lineWidth=2;ctx.strokeStyle=color+'80';ctx.fillStyle=color+'20';ctx.fill();ctx.stroke();
+  if(zone.control){
+   ctx.beginPath();ctx.arc(zone.x,zone.y,42,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.abs(zone.control));
+   ctx.strokeStyle=colors[zone.control>0?0:1];ctx.lineWidth=4;ctx.stroke();
+  }
+  ctx.fillStyle=color;ctx.font='bold 19px monospace';ctx.textAlign='center';ctx.fillText(zone.label,zone.x,zone.y+6);
+ }
+ ctx.lineCap='round';
+ for(const shot of battle.shots){
+  ctx.strokeStyle=colors[shot.team];ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(shot.x,shot.y);
+  ctx.lineTo(shot.x-Math.cos(shot.angle)*12,shot.y-Math.sin(shot.angle)*12);ctx.stroke();
+ }
+ for(const unit of battle.mechs){
+  if(!unit.hp)continue;
+  const color=colors[unit.team];
+  ctx.save();ctx.translate(unit.x,unit.y);
+  if(unit.cloak>battle.time)ctx.globalAlpha=unit.team&&!has('radar')?.2:.55;
+  if(unit.player&&battle.time<battle.shieldUntil){
+   ctx.beginPath();ctx.arc(0,0,23,0,Math.PI*2);ctx.fillStyle='#65e6e02a';ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke();
+  }
+  ctx.rotate(unit.angle);
+  ctx.fillStyle='#090d16';ctx.fillRect(-15,-15,26,30);
+  ctx.fillStyle=unit.flash>battle.time?'#fff':color;
+  ctx.fillRect(-12,-14,18,7);ctx.fillRect(-12,7,18,7);ctx.fillRect(2,-4,20,8);
+  ctx.fillStyle=unit.player?battle.unit.color:'#a4aebc';ctx.fillRect(-9,-8,17,16);
+  ctx.fillStyle='#1b2737';ctx.fillRect(-5,-5,11,10);
+  ctx.restore();
+  ctx.fillStyle='#090d16';ctx.fillRect(unit.x-16,unit.y-23,32,4);
+  ctx.fillStyle=color;ctx.fillRect(unit.x-16,unit.y-23,32*unit.hp/unit.max,4);
+ }
+ for(const effect of battle.effects){
+  const progress=(effect.until-battle.time)/.32;
+  ctx.globalAlpha=progress;ctx.strokeStyle=effect.color;ctx.lineWidth=2;ctx.beginPath();
+  ctx.arc(effect.x,effect.y,effect.radius*(1-progress)+3,0,Math.PI*2);ctx.stroke();
+ }
+ ctx.globalAlpha=1;
+ byId('score-blue').textContent=Math.floor(battle.score[0]);
+ byId('score-red').textContent=Math.floor(battle.score[1]);
+ const left=Math.max(0,Math.ceil(matchLength-battle.time));
+ byId('arena-clock').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+ byId('arena-hp').value=player.hp;
+ byId('arena-hp-text').textContent=player.hp?Math.ceil(player.hp)+' / '+player.max:'重返戰場 '+Math.ceil(player.respawn-battle.time)+' 秒';
+ const shield=document.querySelector('[data-action="arena-shield"]');
+ const shieldWait=Math.max(0,Math.ceil(battle.nextShield-battle.time));
+ shield.disabled=Boolean(shieldWait)||!player.hp||battle.done;
+ shield.textContent=shieldWait?'護盾 '+shieldWait+'秒':'護盾';
+ const blade=document.querySelector('[data-action="arena-blade"]');
+ if(blade){
+  const wait=Math.max(0,Math.ceil((state.bladeReady-Date.now())/1000));
+  blade.disabled=Boolean(wait)||battle.bladeUsed||!player.hp||battle.done;
+  blade.textContent=battle.bladeUsed?'瞬殺刃已用':wait?'瞬殺刃 '+wait+'秒':'瞬殺刃';
+ }
+}
+function resetArenaInput(){keys.clear();held.clear()}
+for(const event of ['pointerup','pointercancel','lostpointercapture'])addEventListener(event,input=>held.delete(input.pointerId));
+addEventListener('blur',resetArenaInput);
+document.addEventListener('keydown',event=>{
+ if(!battle||battle.done||!byId('battle').open)return;
+ const key=event.key.toLowerCase();
+ if(!['w','a','s','d','arrowup','arrowleft','arrowdown','arrowright',' ','shift','e'].includes(key))return;
+ event.preventDefault();keys.add(key);
+ if(!event.repeat&&key==='shift')useShield();
+ if(!event.repeat&&key==='e')useBlade();
+});
+document.addEventListener('keyup',event=>keys.delete(event.key.toLowerCase()));
+byId('battle').addEventListener('close',()=>{
+ if(byId('battle').open)return;
+ cancelAnimationFrame(frame);resetArenaInput();battle=null;
+});
 document.addEventListener('click',event=>{
  const button=event.target.closest('[data-action]');
  if(!button)return;
@@ -268,8 +512,9 @@ document.addEventListener('click',event=>{
   case 'craft':craftOnce();break;
   case 'battle':startBattle();break;
   case 'close':byId('battle').close();break;
-  case 'again':byId('battle').close();startBattle();break;
-  case 'attack':case 'guard':case 'blade':playTurn(action);break;
+  case 'again':cancelAnimationFrame(frame);resetArenaInput();byId('battle').close();startBattle();break;
+  case 'arena-shield':useShield();break;
+  case 'arena-blade':useBlade();break;
  }
 });
 document.querySelector('.tabs').addEventListener('keydown',event=>{
@@ -278,7 +523,6 @@ document.querySelector('.tabs').addEventListener('keydown',event=>{
  if(target===undefined)return;
  event.preventDefault();page=tabs[target][0];render('#tab-'+page);
 });
-setInterval(updateBlade,250);
 render();
 </script>
 </body>
